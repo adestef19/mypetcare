@@ -84,8 +84,12 @@ class VetClinic {
 class PetProfile {
   final String id;
   final String name;
+  final String species;
   final String breed;
   final String emoji;
+  final DateTime birthDate;
+  final DateTime careDate;
+  final bool isSterilized;
   final String targetWeight;
   final List<WeightRecord> weights;
   final List<ReminderItem> reminders;
@@ -95,14 +99,45 @@ class PetProfile {
   PetProfile({
     required this.id,
     required this.name,
+    required this.species,
     required this.breed,
     required this.emoji,
+    required this.birthDate,
+    required this.careDate,
+    required this.isSterilized,
     required this.targetWeight,
     required this.weights,
     required this.reminders,
     required this.events,
     required this.photos,
   });
+
+  PetProfile copyWith({
+    String? name,
+    String? species,
+    String? breed,
+    String? emoji,
+    DateTime? birthDate,
+    DateTime? careDate,
+    bool? isSterilized,
+    String? targetWeight,
+  }) {
+    return PetProfile(
+      id: id,
+      name: name ?? this.name,
+      species: species ?? this.species,
+      breed: breed ?? this.breed,
+      emoji: emoji ?? this.emoji,
+      birthDate: birthDate ?? this.birthDate,
+      careDate: careDate ?? this.careDate,
+      isSterilized: isSterilized ?? this.isSterilized,
+      targetWeight: targetWeight ?? this.targetWeight,
+      weights: weights,
+      reminders: reminders,
+      events: events,
+      photos: photos,
+    );
+  }
 
   double get latestWeight => weights.isNotEmpty ? weights.last.kg : 0.0;
 }

@@ -1,10 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypetcare/main.dart';
+import 'package:mypetcare/screens/main_shell.dart';
 
 void main() {
   testWidgets('MyPetCare menampilkan beranda dan navigasi pengingat',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const MyPetCareApp());
+    await tester.pumpWidget(const MyPetCareApp(home: MainShell()));
 
     // Pastikan halaman beranda tampil
     expect(find.text('Mochi Hari Ini'), findsOneWidget);

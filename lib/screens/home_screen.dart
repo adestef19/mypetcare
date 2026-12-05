@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/pet_models.dart';
 import '../state/pet_store.dart';
+import 'pet_profile_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   final PetStore store;
@@ -45,7 +46,14 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
             InkWell(
-              onTap: store.switchPet,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PetProfileScreen(store: store),
+                  ),
+                );
+              },
               borderRadius: BorderRadius.circular(999),
               child: Container(
                 padding:
@@ -71,66 +79,77 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 16),
 
         // Sunny Hero Banner
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFFD859), AppColors.primary],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+        InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => PetProfileScreen(store: store),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFD859), AppColors.primary],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.background.withValues(alpha:0.92),
-                        borderRadius: BorderRadius.circular(999),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.background.withValues(alpha:0.92),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Text('● Sehat & Aktif',
+                            style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink)),
                       ),
-                      child: const Text('● Sehat & Aktif',
-                          style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.ink)),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      pendingCount > 0
-                          ? 'Ada $pendingCount jadwal perawatan menunggu'
-                          : 'Semua jadwal hari ini selesai!',
-                      style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.ink),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(pet.breed,
+                      const SizedBox(height: 8),
+                      Text(
+                        pendingCount > 0
+                            ? 'Ada $pendingCount jadwal perawatan menunggu'
+                            : 'Semua jadwal hari ini selesai!',
                         style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF5C4300))),
-                  ],
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(pet.breed,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF5C4300))),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                width: 58,
-                height: 58,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(18),
+                const SizedBox(width: 12),
+                Container(
+                  width: 58,
+                  height: 58,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Text(pet.emoji, style: const TextStyle(fontSize: 30)),
                 ),
-                child: Text(pet.emoji, style: const TextStyle(fontSize: 30)),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),
