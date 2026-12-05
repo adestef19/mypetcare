@@ -8,8 +8,12 @@ class PetStore extends ChangeNotifier {
     PetProfile(
       id: 'mochi',
       name: 'Mochi',
-      breed: 'Golden Retriever • 2 Thn',
+      species: 'Anjing',
+      breed: 'Golden Retriever',
       emoji: '🐶',
+      birthDate: DateTime(2024, 5, 12),
+      careDate: DateTime(2024, 7, 20),
+      isSterilized: true,
       targetWeight: '17–20 kg',
       weights: [
         const WeightRecord(label: 'Jul', kg: 17.2),
@@ -95,8 +99,12 @@ class PetStore extends ChangeNotifier {
     PetProfile(
       id: 'neko',
       name: 'Neko',
-      breed: 'Scottish Fold • 1.5 Thn',
+      species: 'Kucing',
+      breed: 'Scottish Fold',
       emoji: '🐱',
+      birthDate: DateTime(2025, 1, 8),
+      careDate: DateTime(2025, 3, 15),
+      isSterilized: false,
       targetWeight: '3.8–4.8 kg',
       weights: [
         const WeightRecord(label: 'Jul', kg: 3.9),
@@ -148,7 +156,67 @@ class PetStore extends ChangeNotifier {
     ),
   ];
 
+  int get activeIndex => _activeIndex;
   PetProfile get currentPet => pets[_activeIndex];
+
+  void selectPet(int index) {
+    if (index < 0 || index >= pets.length || index == _activeIndex) return;
+    _activeIndex = index;
+    notifyListeners();
+  }
+
+  void addPet({
+    required String name,
+    required String species,
+    required String emoji,
+    required String breed,
+    required DateTime birthDate,
+    required DateTime careDate,
+    required bool isSterilized,
+  }) {
+    pets.add(
+      PetProfile(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        name: name,
+        species: species,
+        breed: breed,
+        emoji: emoji,
+        birthDate: birthDate,
+        careDate: careDate,
+        isSterilized: isSterilized,
+        targetWeight: '-',
+        weights: [],
+        reminders: [],
+        events: [],
+        photos: [],
+      ),
+    );
+    _activeIndex = pets.length - 1;
+    notifyListeners();
+  }
+
+  void updatePet(
+    int index, {
+    required String name,
+    required String species,
+    required String emoji,
+    required String breed,
+    required DateTime birthDate,
+    required DateTime careDate,
+    required bool isSterilized,
+  }) {
+    if (index < 0 || index >= pets.length) return;
+    pets[index] = pets[index].copyWith(
+      name: name,
+      species: species,
+      emoji: emoji,
+      breed: breed,
+      birthDate: birthDate,
+      careDate: careDate,
+      isSterilized: isSterilized,
+    );
+    notifyListeners();
+  }
 
   void switchPet() {
     _activeIndex = (_activeIndex + 1) % pets.length;

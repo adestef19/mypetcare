@@ -8,7 +8,9 @@ void main() {
 }
 
 class MyPetCareApp extends StatelessWidget {
-  const MyPetCareApp({super.key});
+  const MyPetCareApp({super.key, this.home = const SplashScreen()});
+
+  final Widget home;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +18,7 @@ class MyPetCareApp extends StatelessWidget {
       title: 'MyPetCare',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const SplashScreen(),
+      home: home,
     );
   }
 }

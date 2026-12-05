@@ -1,39 +1,18 @@
 import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
+import '../models/pet_models.dart';
+import '../state/pet_store.dart';
 
 class PetProfileScreen extends StatefulWidget {
-  const PetProfileScreen({super.key});
+  final PetStore store;
+
+  const PetProfileScreen({super.key, required this.store});
 
   @override
   State<PetProfileScreen> createState() => _PetProfileScreenState();
 }
 
 class _PetProfileScreenState extends State<PetProfileScreen> {
-  int _selectedIndex = 0;
-
-  final List<_PetUiDraft> _pets = [
-    _PetUiDraft(
-      id: 'mochi',
-      name: 'Mochi',
-      species: 'Anjing',
-      emoji: '🐶',
-      breed: 'Golden Retriever',
-      birthDate: DateTime(2024, 5, 12),
-      careDate: DateTime(2024, 7, 20),
-      isSterilized: true,
-    ),
-    _PetUiDraft(
-      id: 'neko',
-      name: 'Neko',
-      species: 'Kucing',
-      emoji: '🐱',
-      breed: 'Scottish Fold',
-      birthDate: DateTime(2025, 1, 8),
-      careDate: DateTime(2025, 3, 15),
-      isSterilized: false,
-    ),
-  ];
-
   // Gambar tipe hewan tetap memakai emoji
   static const _speciesOptions = <({String label, String emoji})>[
     (label: 'Anjing', emoji: '🐶'),
@@ -75,7 +54,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
   }
 
   void _openPetForm({int? editIndex}) {
-    final existing = editIndex != null ? _pets[editIndex] : null;
+    final existing = editIndex != null ? widget.store.pets[editIndex] : null;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -87,15 +66,37 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         initialPet: existing,
         speciesOptions: _speciesOptions,
         formatDate: _formatDate,
-        onSave: (draft) {
-          setState(() {
-            if (editIndex != null) {
-              _pets[editIndex] = draft;
-            } else {
-              _pets.add(draft);
-              _selectedIndex = _pets.length - 1;
-            }
-          });
+        onSave: ({
+          required name,
+          required species,
+          required emoji,
+          required breed,
+          required birthDate,
+          required careDate,
+          required isSterilized,
+        }) {
+          if (editIndex != null) {
+            widget.store.updatePet(
+              editIndex,
+              name: name,
+              species: species,
+              emoji: emoji,
+              breed: breed,
+              birthDate: birthDate,
+              careDate: careDate,
+              isSterilized: isSterilized,
+            );
+          } else {
+            widget.store.addPet(
+              name: name,
+              species: species,
+              emoji: emoji,
+              breed: breed,
+              birthDate: birthDate,
+              careDate: careDate,
+              isSterilized: isSterilized,
+            );
+          }
         },
       ),
     );
@@ -103,381 +104,389 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final selectedPet = _pets[_selectedIndex];
+    return ListenableBuilder(
+      listenable: widget.store,
+      builder: (context, _) {
+        final pets = widget.store.pets;
+        final selectedIndex = widget.store.activeIndex;
+        final selectedPet = widget.store.currentPet;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text(
-          'Profil Hewan',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: TextButton.icon(
-              onPressed: () => _openPetForm(),
-              style: TextButton.styleFrom(
-                backgroundColor: AppColors.primarySoft,
-                foregroundColor: AppColors.ink,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            title: const Text(
+              'Profil Hewan',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: TextButton.icon(
+                  onPressed: () => _openPetForm(),
+                  style: TextButton.styleFrom(
+                    backgroundColor: AppColors.primarySoft,
+                    foregroundColor: AppColors.ink,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text(
+                    'Tambah',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
                 ),
               ),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text(
-                'Tambah',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: [
+              Text(
+                'Pilih Hewan Peliharaan (${pets.length})',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.muted,
+                ),
               ),
-            ),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          Text(
-            'Pilih Hewan Peliharaan (${_pets.length})',
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.muted,
-            ),
-          ),
-          const SizedBox(height: 10),
+              const SizedBox(height: 10),
 
-          // Horizontal Pet Switcher List
-          SizedBox(
-            height: 112,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: _pets.length + 1,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (context, index) {
-                if (index == _pets.length) {
-                  return InkWell(
-                    onTap: () => _openPetForm(),
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      width: 100,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
+              // Horizontal Pet Switcher List
+              SizedBox(
+                height: 112,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: pets.length + 1,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    if (index == pets.length) {
+                      return InkWell(
+                        onTap: () => _openPetForm(),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.border,
-                          width: 1.5,
+                        child: Container(
+                          width: 100,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: AppColors.border,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primarySoft,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.add_rounded,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Tambah',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(
-                              Icons.add_rounded,
-                              color: AppColors.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Tambah',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.ink,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
+                      );
+                    }
 
-                final pet = _pets[index];
-                final isSelected = index == _selectedIndex;
+                    final pet = pets[index];
+                    final isSelected = index == selectedIndex;
 
-                return InkWell(
-                  onTap: () => setState(() => _selectedIndex = index),
-                  borderRadius: BorderRadius.circular(20),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: 132,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.primarySoft
-                          : AppColors.surface,
+                    return InkWell(
+                      onTap: () => widget.store.selectPet(index),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color:
-                            isSelected ? AppColors.primary : AppColors.border,
-                        width: isSelected ? 2 : 1,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 132,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.primarySoft
+                              : AppColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color:
+                                isSelected ? AppColors.primary : AppColors.border,
+                            width: isSelected ? 2 : 1,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(pet.emoji,
-                                style: const TextStyle(fontSize: 24)),
-                            if (isSelected)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(pet.emoji,
+                                    style: const TextStyle(fontSize: 24)),
+                                if (isSelected)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.check_circle_rounded,
+                                          size: 11,
+                                          color: AppColors.ink,
+                                        ),
+                                        SizedBox(width: 3),
+                                        Text(
+                                          'Aktif',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.ink,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  pet.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                                Text(
+                                  pet.species,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              // Hero Card Hewan Terpilih
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFFD859), AppColors.primary],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 66,
+                          height: 66,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            selectedPet.emoji,
+                            style: const TextStyle(fontSize: 34),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                selectedPet.name,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${selectedPet.species} • ${selectedPet.breed}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF5C4300),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 7, vertical: 2),
+                                    horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary,
+                                  color: selectedPet.isSterilized
+                                      ? const Color(0xFFDCFCE7)
+                                      : const Color(0xFFFFE4E6),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
-                                      Icons.check_circle_rounded,
-                                      size: 11,
-                                      color: AppColors.ink,
+                                      selectedPet.isSterilized
+                                          ? Icons.check_circle_rounded
+                                          : Icons.info_outline_rounded,
+                                      size: 14,
+                                      color: selectedPet.isSterilized
+                                          ? const Color(0xFF166534)
+                                          : const Color(0xFF9F1239),
                                     ),
-                                    SizedBox(width: 3),
+                                    const SizedBox(width: 5),
                                     Text(
-                                      'Aktif',
+                                      selectedPet.isSterilized
+                                          ? 'Sudah Steril'
+                                          : 'Belum Steril',
                                       style: TextStyle(
-                                        fontSize: 10,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w800,
-                                        color: AppColors.ink,
+                                        color: selectedPet.isSterilized
+                                            ? const Color(0xFF166534)
+                                            : const Color(0xFF9F1239),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                          ],
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              pet.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.ink,
-                              ),
-                            ),
-                            Text(
-                              pet.species,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.muted,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // Hero Card Hewan Terpilih
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFD859), AppColors.primary],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 66,
-                      height: 66,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        selectedPet.emoji,
-                        style: const TextStyle(fontSize: 34),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            selectedPet.name,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.ink,
-                            ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () =>
+                            _openPetForm(editIndex: selectedIndex),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.background,
+                          foregroundColor: AppColors.ink,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${selectedPet.species} • ${selectedPet.breed}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF5C4300),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: selectedPet.isSterilized
-                                  ? const Color(0xFFDCFCE7)
-                                  : const Color(0xFFFFE4E6),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  selectedPet.isSterilized
-                                      ? Icons.check_circle_rounded
-                                      : Icons.info_outline_rounded,
-                                  size: 14,
-                                  color: selectedPet.isSterilized
-                                      ? const Color(0xFF166534)
-                                      : const Color(0xFF9F1239),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  selectedPet.isSterilized
-                                      ? 'Sudah Steril'
-                                      : 'Belum Steril',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: selectedPet.isSterilized
-                                        ? const Color(0xFF166534)
-                                        : const Color(0xFF9F1239),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                        ),
+                        icon: const Icon(Icons.edit_rounded, size: 18),
+                        label: const Text(
+                          'Edit Profil Hewan',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _openPetForm(editIndex: _selectedIndex),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.background,
-                      foregroundColor: AppColors.ink,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+              ),
+              const SizedBox(height: 16),
+
+              // Detail Informasi Hewan
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Informasi Lengkap',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
                       ),
                     ),
-                    icon: const Icon(Icons.edit_rounded, size: 18),
-                    label: const Text(
-                      'Edit Profil Hewan',
-                      style: TextStyle(fontWeight: FontWeight.w800),
+                    const SizedBox(height: 14),
+                    _DetailRow(
+                      icon: Icons.pets_rounded,
+                      iconColor: AppColors.ink,
+                      label: 'Nama Hewan',
+                      value: selectedPet.name,
                     ),
-                  ),
+                    const Divider(height: 22, color: AppColors.border),
+                    _DetailRow(
+                      icon: Icons.category_rounded,
+                      iconColor: const Color(0xFF0284C7),
+                      label: 'Jenis Hewan Peliharaan',
+                      value: selectedPet.species,
+                    ),
+                    const Divider(height: 22, color: AppColors.border),
+                    _DetailRow(
+                      icon: Icons.workspace_premium_rounded,
+                      iconColor: const Color(0xFFD97706),
+                      label: 'Ras',
+                      value: selectedPet.breed,
+                    ),
+                    const Divider(height: 22, color: AppColors.border),
+                    _DetailRow(
+                      icon: Icons.cake_rounded,
+                      iconColor: const Color(0xFFE11D48),
+                      label: 'Tanggal Lahir',
+                      value:
+                          '${_formatDate(selectedPet.birthDate)} (${_calculateAge(selectedPet.birthDate)})',
+                    ),
+                    const Divider(height: 22, color: AppColors.border),
+                    _DetailRow(
+                      icon: Icons.favorite_rounded,
+                      iconColor: const Color(0xFF16A34A),
+                      label: 'Tanggal Mulai Rawat',
+                      value: _formatDate(selectedPet.careDate),
+                    ),
+                    const Divider(height: 22, color: AppColors.border),
+                    _DetailRow(
+                      icon: Icons.verified_user_rounded,
+                      iconColor: selectedPet.isSterilized
+                          ? const Color(0xFF166534)
+                          : const Color(0xFF9F1239),
+                      label: 'Status Steril',
+                      value: selectedPet.isSterilized
+                          ? 'Sudah Steril'
+                          : 'Belum Steril',
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-
-          // Detail Informasi Hewan
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Informasi Lengkap',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _DetailRow(
-                  icon: Icons.pets_rounded,
-                  iconColor: AppColors.ink,
-                  label: 'Nama Hewan',
-                  value: selectedPet.name,
-                ),
-                const Divider(height: 22, color: AppColors.border),
-                _DetailRow(
-                  icon: Icons.category_rounded,
-                  iconColor: const Color(0xFF0284C7),
-                  label: 'Jenis Hewan Peliharaan',
-                  value: selectedPet.species,
-                ),
-                const Divider(height: 22, color: AppColors.border),
-                _DetailRow(
-                  icon: Icons.workspace_premium_rounded,
-                  iconColor: const Color(0xFFD97706),
-                  label: 'Ras',
-                  value: selectedPet.breed,
-                ),
-                const Divider(height: 22, color: AppColors.border),
-                _DetailRow(
-                  icon: Icons.cake_rounded,
-                  iconColor: const Color(0xFFE11D48),
-                  label: 'Tanggal Lahir',
-                  value:
-                      '${_formatDate(selectedPet.birthDate)} (${_calculateAge(selectedPet.birthDate)})',
-                ),
-                const Divider(height: 22, color: AppColors.border),
-                _DetailRow(
-                  icon: Icons.favorite_rounded,
-                  iconColor: const Color(0xFF16A34A),
-                  label: 'Tanggal Mulai Rawat',
-                  value: _formatDate(selectedPet.careDate),
-                ),
-                const Divider(height: 22, color: AppColors.border),
-                _DetailRow(
-                  icon: Icons.verified_user_rounded,
-                  iconColor: selectedPet.isSterilized
-                      ? const Color(0xFF166534)
-                      : const Color(0xFF9F1239),
-                  label: 'Status Steril',
-                  value: selectedPet.isSterilized
-                      ? 'Sudah Steril'
-                      : 'Belum Steril',
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -536,10 +545,18 @@ class _DetailRow extends StatelessWidget {
 }
 
 class _PetFormSheet extends StatefulWidget {
-  final _PetUiDraft? initialPet;
+  final PetProfile? initialPet;
   final List<({String label, String emoji})> speciesOptions;
   final String Function(DateTime) formatDate;
-  final ValueChanged<_PetUiDraft> onSave;
+  final void Function({
+    required String name,
+    required String species,
+    required String emoji,
+    required String breed,
+    required DateTime birthDate,
+    required DateTime careDate,
+    required bool isSterilized,
+  }) onSave;
 
   const _PetFormSheet({
     required this.initialPet,
@@ -606,17 +623,13 @@ class _PetFormSheetState extends State<_PetFormSheet> {
     if (name.isEmpty) return;
 
     widget.onSave(
-      _PetUiDraft(
-        id: widget.initialPet?.id ??
-            DateTime.now().millisecondsSinceEpoch.toString(),
-        name: name,
-        species: _species,
-        emoji: _emoji,
-        breed: breed.isEmpty ? '-' : breed,
-        birthDate: _birthDate,
-        careDate: _careDate,
-        isSterilized: _isSterilized,
-      ),
+      name: name,
+      species: _species,
+      emoji: _emoji,
+      breed: breed.isEmpty ? '-' : breed,
+      birthDate: _birthDate,
+      careDate: _careDate,
+      isSterilized: _isSterilized,
     );
     Navigator.pop(context);
   }
@@ -937,26 +950,4 @@ class _SterilOptionTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PetUiDraft {
-  final String id;
-  final String name;
-  final String species;
-  final String emoji;
-  final String breed;
-  final DateTime birthDate;
-  final DateTime careDate;
-  final bool isSterilized;
-
-  const _PetUiDraft({
-    required this.id,
-    required this.name,
-    required this.species,
-    required this.emoji,
-    required this.breed,
-    required this.birthDate,
-    required this.careDate,
-    required this.isSterilized,
-  });
 }

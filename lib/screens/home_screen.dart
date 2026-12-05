@@ -50,7 +50,7 @@ class HomeScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const PetProfileScreen(),
+                    builder: (_) => PetProfileScreen(store: store),
                   ),
                 );
               },
@@ -84,7 +84,7 @@ class HomeScreen extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const PetProfileScreen(),
+                builder: (_) => PetProfileScreen(store: store),
               ),
             );
           },
