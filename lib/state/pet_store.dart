@@ -3,6 +3,13 @@ import '../models/pet_models.dart';
 import '../services/reminder_notification_service.dart';
 
 class PetStore extends ChangeNotifier {
+  PetStore({
+    this.parentName = 'Pet Parent',
+    this.parentEmail = 'parent@mypetcare.id',
+  });
+
+  final String parentName;
+  final String parentEmail;
   int _activeIndex = 0;
 
   final List<PetProfile> pets = [
