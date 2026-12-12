@@ -95,13 +95,25 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _continueToApp() {
     if (!_formKey.currentState!.validate()) return;
+    final enteredName = _nameController.text.trim();
+    final enteredEmail = _emailController.text.trim();
+    final parentName =
+        (_isRegister && enteredName.isNotEmpty) ? enteredName : 'Pet Parent';
+    final parentEmail =
+        enteredEmail.isNotEmpty ? enteredEmail : 'parent@mypetcare.id';
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
           content: Text(
               'Form valid. Login API akan dihubungkan pada tahap backend.')),
     );
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainShell()),
+      MaterialPageRoute(
+        builder: (_) => MainShell(
+          parentName: parentName,
+          parentEmail: parentEmail,
+        ),
+      ),
     );
   }
 
