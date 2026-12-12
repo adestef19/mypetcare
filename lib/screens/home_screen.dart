@@ -4,6 +4,7 @@ import '../core/app_theme.dart';
 import '../models/pet_models.dart';
 import '../state/pet_store.dart';
 import 'pet_profile_screen.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   final PetStore store;
@@ -30,21 +31,64 @@ class HomeScreen extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Halo, Pet Parent! ☀️',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.muted,
-                        fontWeight: FontWeight.w600)),
-                Text('${pet.name} Hari Ini',
-                    style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink)),
-              ],
+            Expanded(
+              child: Row(
+                children: [
+                  Semantics(
+                    label: 'Profil Saya',
+                    button: true,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ProfileScreen(store: store),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: const Icon(
+                          Icons.person_rounded,
+                          color: AppColors.ink,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Halo, ${store.parentName}! ☀️',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.muted,
+                                fontWeight: FontWeight.w600)),
+                        Text('${pet.name} Hari Ini',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.ink)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: 8),
             InkWell(
               onTap: () {
                 Navigator.push(
@@ -226,7 +270,7 @@ class HomeScreen extends StatelessWidget {
           children: [
             Expanded(
               child: GestureDetector(
-                onTap: () => onNavigateTab(1),
+                onTap: () => onNavigateTab(2),
                 child: AppCard(
                   padding: const EdgeInsets.all(14),
                   child: Column(
