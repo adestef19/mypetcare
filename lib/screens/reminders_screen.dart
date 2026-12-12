@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/pet_models.dart';
+import '../services/reminder_notification_service.dart';
 import '../state/pet_store.dart';
 
 class RemindersScreen extends StatefulWidget {
@@ -203,6 +204,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
     final detailCtrl = TextEditingController();
     var selectedType = ReminderType.medicine;
     var selectedTime = const TimeOfDay(hour: 9, minute: 0);
+    var syncToCalendar = true;
 
     showModalBottomSheet(
       context: context,
@@ -281,11 +283,27 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Sinkronkan ke Kalender & Alarm Ponsel',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Notifikasi berbunyi tepat pada jam ditentukan',
+                  style: TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+                value: syncToCalendar,
+                onChanged: (v) => setModalState(() => syncToCalendar = v),
+              ),
+              const SizedBox(height: 10),
               FilledButton(
-                onPressed: () {
+                onPressed: () async {
                   if (titleCtrl.text.trim().isEmpty) return;
-                  widget.store.addReminder(
+                  await ReminderNotificationService.instance
+                      .requestAllPermissions();
+                  await widget.store.addReminder(
                     title: titleCtrl.text.trim(),
                     detail: detailCtrl.text.trim().isEmpty
                         ? 'Jadwal Rutin'
@@ -293,8 +311,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
                     time:
                         '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
                     type: selectedType,
+                    syncToCalendar: syncToCalendar,
                   );
-                  Navigator.pop(ctx);
+                  if (ctx.mounted) Navigator.pop(ctx);
                 },
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,

@@ -66,5 +66,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCalendarsUsageDescription</key>
+	<string>MyPetCare memerlukan akses kalender untuk menyimpan jadwal perawatan hewan peliharaan.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>MyPetCare memerlukan akses penuh kalender untuk menyinkronkan jadwal perawatan hewan peliharaan.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>MyPetCare memerlukan akses pengingat ponsel untuk sinkronisasi jadwal perawatan hewan peliharaan.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>MyPetCare memerlukan akses penuh pengingat ponsel untuk menyinkronkan jadwal perawatan hewan peliharaan.</string>
 </dict>
 </plist>
