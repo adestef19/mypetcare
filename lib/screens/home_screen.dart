@@ -68,13 +68,23 @@ class HomeScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Halo, ${store.parentName}! ☀️',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.muted,
-                                fontWeight: FontWeight.w600)),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text('Halo, ${store.parentName}!',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.muted,
+                                      fontWeight: FontWeight.w600)),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.wb_sunny_rounded,
+                                size: 14, color: Color(0xFFF59E0B)),
+                          ],
+                        ),
                         Text('${pet.name} Hari Ini',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -109,7 +119,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Text(pet.emoji, style: const TextStyle(fontSize: 16)),
+                    Icon(pet.icon, size: 18, color: AppColors.ink),
                     const SizedBox(width: 6),
                     const Text('Ganti',
                         style: TextStyle(
@@ -156,11 +166,19 @@ class HomeScreen extends StatelessWidget {
                           color: AppColors.background.withValues(alpha:0.92),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: const Text('● Sehat & Aktif',
-                            style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.ink)),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.circle,
+                                size: 8, color: AppColors.health),
+                            SizedBox(width: 5),
+                            Text('Sehat & Aktif',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.ink)),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -190,7 +208,7 @@ class HomeScreen extends StatelessWidget {
                     color: AppColors.background,
                     borderRadius: BorderRadius.circular(18),
                   ),
-                  child: Text(pet.emoji, style: const TextStyle(fontSize: 30)),
+                  child: Icon(pet.icon, size: 32, color: AppColors.ink),
                 ),
               ],
             ),
@@ -284,7 +302,8 @@ class HomeScreen extends StatelessWidget {
                           color: const Color(0xFFFFE4E6),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Text('💊'),
+                        child: const Icon(Icons.medication_rounded,
+                            size: 20, color: AppColors.medicine),
                       ),
                       const SizedBox(height: 10),
                       const Text('Jadwal Terdekat',
@@ -327,7 +346,8 @@ class HomeScreen extends StatelessWidget {
                           color: const Color(0xFFE0F2FE),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Text('📍'),
+                        child: const Icon(Icons.location_on_rounded,
+                            size: 20, color: Color(0xFF0284C7)),
                       ),
                       const SizedBox(height: 10),
                       const Text('Dokter Terdekat',
@@ -340,11 +360,19 @@ class HomeScreen extends StatelessWidget {
                         style: TextStyle(fontSize: 12, color: AppColors.muted),
                       ),
                       const SizedBox(height: 4),
-                      const Text('Buka Peta GPS →',
-                          style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0284C7))),
+                      const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('Buka Peta GPS',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0284C7))),
+                          SizedBox(width: 4),
+                          Icon(Icons.arrow_forward_rounded,
+                              size: 14, color: Color(0xFF0284C7)),
+                        ],
+                      ),
                     ],
                   ),
                 ),

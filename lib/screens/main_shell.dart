@@ -5,6 +5,7 @@ import '../state/pet_store.dart';
 import 'calendar_screen.dart';
 import 'gallery_screen.dart';
 import 'home_screen.dart';
+import 'pet_profile_screen.dart';
 import 'reminders_screen.dart';
 import 'vet_map_screen.dart';
 
@@ -13,10 +14,12 @@ class MainShell extends StatefulWidget {
     super.key,
     this.parentName = 'Pet Parent',
     this.parentEmail = 'parent@mypetcare.id',
+    this.useApi = false,
   });
 
   final String parentName;
   final String parentEmail;
+  final bool useApi;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -26,8 +29,17 @@ class _MainShellState extends State<MainShell> {
   late final PetStore _store = PetStore(
     parentName: widget.parentName,
     parentEmail: widget.parentEmail,
+    useApi: widget.useApi,
   );
   int _tabIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.useApi) {
+      _store.loadPetsFromApi();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +49,44 @@ class _MainShellState extends State<MainShell> {
         child: ListenableBuilder(
           listenable: _store,
           builder: (context, _) {
+            if (_store.isLoading) {
+              return const Center(
+                child: CircularProgressIndicator(color: AppColors.ink),
+              );
+            }
+            if (_store.pets.isEmpty) {
+              if (_store.errorMessage != null) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.cloud_off_rounded,
+                            size: 48, color: AppColors.muted),
+                        const SizedBox(height: 12),
+                        Text(
+                          _store.errorMessage!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: AppColors.muted),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: _store.loadPetsFromApi,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: AppColors.ink,
+                          ),
+                          child: const Text('Coba Lagi',
+                              style: TextStyle(fontWeight: FontWeight.w800)),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return PetProfileScreen(store: _store);
+            }
             return IndexedStack(
               index: _tabIndex,
               children: [
@@ -46,7 +96,7 @@ class _MainShellState extends State<MainShell> {
                 ),
                 CalendarScreen(store: _store),
                 RemindersScreen(store: _store),
-                const VetMapScreen(),
+                VetMapScreen(useApi: widget.useApi),
                 GalleryScreen(store: _store),
               ],
             );

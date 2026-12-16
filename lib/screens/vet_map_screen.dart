@@ -4,9 +4,12 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../core/app_theme.dart';
 import '../models/pet_models.dart';
+import '../services/api_service.dart';
 
 class VetMapScreen extends StatefulWidget {
-  const VetMapScreen({super.key});
+  const VetMapScreen({super.key, this.useApi = false});
+
+  final bool useApi;
 
   @override
   State<VetMapScreen> createState() => _VetMapScreenState();
@@ -18,7 +21,7 @@ class _VetMapScreenState extends State<VetMapScreen> {
   String _gpsStatus = 'Memuat GPS...';
   int _selectedIdx = 0;
 
-  final List<VetClinic> _clinics = const [
+  List<VetClinic> _clinics = const [
     VetClinic(
       id: 'v1',
       name: 'Klinik Hewan SunnyVet',
@@ -52,6 +55,23 @@ class _VetMapScreenState extends State<VetMapScreen> {
   void initState() {
     super.initState();
     _locateUser();
+    if (widget.useApi) {
+      _loadClinicsFromApi();
+    }
+  }
+
+  Future<void> _loadClinicsFromApi() async {
+    try {
+      final clinics = await ApiService.instance.fetchClinics();
+      if (mounted && clinics.isNotEmpty) {
+        setState(() {
+          _clinics = clinics;
+          _selectedIdx = 0;
+        });
+      }
+    } catch (_) {
+      // Tetap gunakan daftar klinik cadangan jika server belum aktif
+    }
   }
 
   Future<void> _locateUser() async {
@@ -177,18 +197,23 @@ class _VetMapScreenState extends State<VetMapScreen> {
                                 border: Border.all(
                                     color: AppColors.ink, width: 1.5),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text('🏥',
-                                      style: TextStyle(fontSize: 12)),
-                                  const SizedBox(width: 4),
-                                  Text(_distanceKm(c),
-                                      style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800)),
-                                ],
-                              ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.local_hospital_rounded,
+                                      size: 14,
+                                      color: active
+                                          ? AppColors.ink
+                                          : AppColors.medicine,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(_distanceKm(c),
+                                        style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800)),
+                                  ],
+                                ),
                             ),
                           ),
                         );
@@ -213,9 +238,17 @@ class _VetMapScreenState extends State<VetMapScreen> {
                     color: AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text('★ ${selected.rating} • ${_distanceKm(selected)}',
-                      style: const TextStyle(
-                          fontSize: 11, fontWeight: FontWeight.w800)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.star_rounded,
+                          size: 14, color: Color(0xFFF59E0B)),
+                      const SizedBox(width: 4),
+                      Text('${selected.rating} • ${_distanceKm(selected)}',
+                          style: const TextStyle(
+                              fontSize: 11, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(selected.name,

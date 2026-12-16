@@ -168,10 +168,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
         if (dayEvents.isEmpty)
           const AppCard(
             color: Color(0xFFFAF7EC),
-            child: Text(
-              'Tidak ada jadwal khusus di tanggal ini. Yuk ajak main! 🐾',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AppColors.muted),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    'Tidak ada jadwal khusus di tanggal ini. Yuk ajak main!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                ),
+                SizedBox(width: 6),
+                Icon(Icons.pets_rounded, size: 15, color: AppColors.muted),
+              ],
             ),
           )
         else
@@ -260,13 +269,41 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       ),
                       items: const [
                         DropdownMenuItem(
-                            value: ReminderType.medicine,
-                            child: Text('💊 Obat/Vit')),
+                          value: ReminderType.medicine,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.medication_rounded,
+                                  size: 18, color: AppColors.medicine),
+                              SizedBox(width: 8),
+                              Text('Obat/Vit'),
+                            ],
+                          ),
+                        ),
                         DropdownMenuItem(
-                            value: ReminderType.bath, child: Text('🛁 Mandi')),
+                          value: ReminderType.bath,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.bathtub_rounded,
+                                  size: 18, color: Color(0xFF0284C7)),
+                              SizedBox(width: 8),
+                              Text('Mandi'),
+                            ],
+                          ),
+                        ),
                         DropdownMenuItem(
-                            value: ReminderType.health,
-                            child: Text('🩺 Kesehatan')),
+                          value: ReminderType.health,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.medical_services_rounded,
+                                  size: 18, color: AppColors.health),
+                              SizedBox(width: 8),
+                              Text('Kesehatan'),
+                            ],
+                          ),
+                        ),
                       ],
                       onChanged: (v) => setModalState(
                           () => selectedType = v ?? ReminderType.health),

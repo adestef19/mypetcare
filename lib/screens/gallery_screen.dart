@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/app_theme.dart';
 import '../models/pet_models.dart';
+import '../services/api_service.dart';
 import '../state/pet_store.dart';
 
 class GalleryScreen extends StatefulWidget {
@@ -106,7 +107,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   child: SizedBox(
                       height: 220,
                       width: double.infinity,
-                      child: _photoVisual(p)),
+                      child: _photoVisual(p, iconSize: 64)),
                 ),
                 const SizedBox(height: 12),
                 Text(p.title,
@@ -175,8 +176,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
     );
   }
 
-  Widget _photoVisual(ActivityPhoto p) {
+  Widget _photoVisual(ActivityPhoto p, {double iconSize = 44}) {
     if (p.localPath != null) {
+      if (p.localPath!.startsWith('/uploads')) {
+        return Image.network(
+          '${ApiService.baseUrl}${p.localPath!}',
+          fit: BoxFit.cover,
+        );
+      }
       return kIsWeb
           ? Image.network(p.localPath!, fit: BoxFit.cover)
           : Image.file(File(p.localPath!), fit: BoxFit.cover);
@@ -184,7 +191,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
     return Container(
       color: p.bgColor,
       alignment: Alignment.center,
-      child: Text(p.emoji, style: const TextStyle(fontSize: 42)),
+      child: Icon(
+        p.icon,
+        size: iconSize,
+        color: AppColors.ink.withValues(alpha: 0.78),
+      ),
     );
   }
 

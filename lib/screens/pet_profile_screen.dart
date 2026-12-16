@@ -13,14 +13,13 @@ class PetProfileScreen extends StatefulWidget {
 }
 
 class _PetProfileScreenState extends State<PetProfileScreen> {
-  // Gambar tipe hewan tetap memakai emoji
-  static const _speciesOptions = <({String label, String emoji})>[
-    (label: 'Anjing', emoji: '🐶'),
-    (label: 'Kucing', emoji: '🐱'),
-    (label: 'Kelinci', emoji: '🐰'),
-    (label: 'Burung', emoji: '🐦'),
-    (label: 'Hamster', emoji: '🐹'),
-    (label: 'Lainnya', emoji: '🐾'),
+  static const _speciesOptions = <({String label, IconData icon})>[
+    (label: 'Anjing', icon: Icons.pets_rounded),
+    (label: 'Kucing', icon: Icons.pets_outlined),
+    (label: 'Kelinci', icon: Icons.cruelty_free_rounded),
+    (label: 'Burung', icon: Icons.flutter_dash_rounded),
+    (label: 'Hamster', icon: Icons.pest_control_rodent_rounded),
+    (label: 'Lainnya', icon: Icons.category_rounded),
   ];
 
   String _formatDate(DateTime date) {
@@ -69,7 +68,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
         onSave: ({
           required name,
           required species,
-          required emoji,
+          required icon,
           required breed,
           required birthDate,
           required careDate,
@@ -80,7 +79,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               editIndex,
               name: name,
               species: species,
-              emoji: emoji,
+              icon: icon,
               breed: breed,
               birthDate: birthDate,
               careDate: careDate,
@@ -90,7 +89,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
             widget.store.addPet(
               name: name,
               species: species,
-              emoji: emoji,
+              icon: icon,
               breed: breed,
               birthDate: birthDate,
               careDate: careDate,
@@ -109,7 +108,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
       builder: (context, _) {
         final pets = widget.store.pets;
         final selectedIndex = widget.store.activeIndex;
-        final selectedPet = widget.store.currentPet;
+        final selectedPet = pets.isEmpty ? null : widget.store.currentPet;
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -141,7 +140,57 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               ),
             ],
           ),
-          body: ListView(
+          body: selectedPet == null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: const Icon(Icons.pets_rounded,
+                              size: 36, color: AppColors.ink),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Belum ada hewan peliharaan',
+                          style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Tambahkan profil hewan pertamamu untuk mulai mencatat perawatan.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: AppColors.muted),
+                        ),
+                        const SizedBox(height: 18),
+                        FilledButton.icon(
+                          onPressed: () => _openPetForm(),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: AppColors.ink,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 14),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16)),
+                          ),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Tambah Hewan Pertama',
+                              style: TextStyle(fontWeight: FontWeight.w800)),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               Text(
@@ -235,8 +284,22 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(pet.emoji,
-                                    style: const TextStyle(fontSize: 24)),
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.background
+                                        : AppColors.primarySoft,
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                  child: Icon(
+                                    pet.icon,
+                                    size: 20,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
                                 if (isSelected)
                                   Container(
                                     padding: const EdgeInsets.symmetric(
@@ -324,9 +387,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                             color: AppColors.background,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: Text(
-                            selectedPet.emoji,
-                            style: const TextStyle(fontSize: 34),
+                          child: Icon(
+                            selectedPet.icon,
+                            size: 36,
+                            color: AppColors.ink,
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -546,12 +610,12 @@ class _DetailRow extends StatelessWidget {
 
 class _PetFormSheet extends StatefulWidget {
   final PetProfile? initialPet;
-  final List<({String label, String emoji})> speciesOptions;
+  final List<({String label, IconData icon})> speciesOptions;
   final String Function(DateTime) formatDate;
   final void Function({
     required String name,
     required String species,
-    required String emoji,
+    required IconData icon,
     required String breed,
     required DateTime birthDate,
     required DateTime careDate,
@@ -573,7 +637,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
   late final TextEditingController _nameController;
   late final TextEditingController _breedController;
   late String _species;
-  late String _emoji;
+  late IconData _icon;
   late DateTime _birthDate;
   late DateTime _careDate;
   late bool _isSterilized;
@@ -585,7 +649,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
     _nameController = TextEditingController(text: pet?.name ?? '');
     _breedController = TextEditingController(text: pet?.breed ?? '');
     _species = pet?.species ?? widget.speciesOptions.first.label;
-    _emoji = pet?.emoji ?? widget.speciesOptions.first.emoji;
+    _icon = pet?.icon ?? widget.speciesOptions.first.icon;
     _birthDate = pet?.birthDate ?? DateTime(2024, 1, 1);
     _careDate = pet?.careDate ?? DateTime.now();
     _isSterilized = pet?.isSterilized ?? false;
@@ -625,7 +689,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
     widget.onSave(
       name: name,
       species: _species,
-      emoji: _emoji,
+      icon: _icon,
       breed: breed.isEmpty ? '-' : breed,
       birthDate: _birthDate,
       careDate: _careDate,
@@ -686,7 +750,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
             ),
             const SizedBox(height: 14),
 
-            // Jenis Hewan Peliharaan (gambar tipe hewan tetap pakai emoji)
+            // Jenis Hewan Peliharaan
             const Text(
               'Jenis Hewan Peliharaan',
               style: TextStyle(
@@ -705,7 +769,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
                   label: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(opt.emoji),
+                      Icon(opt.icon, size: 16, color: AppColors.ink),
                       const SizedBox(width: 6),
                       Text(opt.label),
                     ],
@@ -724,7 +788,7 @@ class _PetFormSheetState extends State<_PetFormSheet> {
                   onSelected: (_) {
                     setState(() {
                       _species = opt.label;
-                      _emoji = opt.emoji;
+                      _icon = opt.icon;
                     });
                   },
                 );

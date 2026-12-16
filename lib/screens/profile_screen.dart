@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../services/api_service.dart';
 import '../state/pet_store.dart';
 import 'auth_screen.dart';
 import 'pet_profile_screen.dart';
@@ -46,8 +47,10 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(dialogCtx);
+              await ApiService.instance.clearSession();
+              if (!context.mounted) return;
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const AuthScreen()),
                 (route) => false,
@@ -154,13 +157,24 @@ class ProfileScreen extends StatelessWidget {
                                   AppColors.background.withValues(alpha: 0.92),
                               borderRadius: BorderRadius.circular(999),
                             ),
-                            child: Text(
-                              '🐾 ${pets.length} Hewan Peliharaan',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.ink,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.pets_rounded,
+                                  size: 13,
+                                  color: AppColors.ink,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  '${pets.length} Hewan Peliharaan',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],

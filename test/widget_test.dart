@@ -28,7 +28,8 @@ void main() {
       ),
     ));
 
-    expect(find.text('Halo, Budi! ☀️'), findsOneWidget);
+    expect(find.text('Halo, Budi!'), findsOneWidget);
+    expect(find.byIcon(Icons.wb_sunny_rounded), findsOneWidget);
 
     // Ketuk ikon profil di header beranda
     await tester.tap(find.byIcon(Icons.person_rounded));
@@ -50,6 +51,7 @@ void main() {
 
     await tester.tap(find.text('Ya, Logout'));
     await tester.pumpAndSettle();
-    expect(find.text('Selamat datang! 👋'), findsOneWidget);
+    expect(find.text('Selamat datang!'), findsOneWidget);
+    expect(find.byIcon(Icons.waving_hand_rounded), findsOneWidget);
   });
 }

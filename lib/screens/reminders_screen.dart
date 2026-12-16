@@ -81,9 +81,19 @@ class _RemindersScreenState extends State<RemindersScreen> {
               children: [
                 _chip('Semua', null),
                 const SizedBox(width: 8),
-                _chip('💊 Obat & Vitamin', ReminderType.medicine),
+                _chip(
+                  'Obat & Vitamin',
+                  ReminderType.medicine,
+                  icon: Icons.medication_rounded,
+                  iconColor: AppColors.medicine,
+                ),
                 const SizedBox(width: 8),
-                _chip('🛁 Jadwal Mandi', ReminderType.bath),
+                _chip(
+                  'Jadwal Mandi',
+                  ReminderType.bath,
+                  icon: Icons.bathtub_rounded,
+                  iconColor: const Color(0xFF0284C7),
+                ),
               ],
             ),
           ),
@@ -117,8 +127,15 @@ class _RemindersScreenState extends State<RemindersScreen> {
                               : const Color(0xFFFFE4E6),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Text(isBath ? '🛁' : '💊',
-                            style: const TextStyle(fontSize: 20)),
+                        child: Icon(
+                          isBath
+                              ? Icons.bathtub_rounded
+                              : Icons.medication_rounded,
+                          size: 22,
+                          color: isBath
+                              ? const Color(0xFF0284C7)
+                              : AppColors.medicine,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -180,10 +197,28 @@ class _RemindersScreenState extends State<RemindersScreen> {
     );
   }
 
-  Widget _chip(String label, ReminderType? type) {
+  Widget _chip(
+    String label,
+    ReminderType? type, {
+    IconData? icon,
+    Color? iconColor,
+  }) {
     final active = _filter == type;
     return ChoiceChip(
-      label: Text(label),
+      label: icon == null
+          ? Text(label)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 15,
+                  color: active ? AppColors.background : iconColor,
+                ),
+                const SizedBox(width: 6),
+                Text(label),
+              ],
+            ),
       selected: active,
       onSelected: (_) => setState(() => _filter = type),
       selectedColor: AppColors.ink,
@@ -258,10 +293,29 @@ class _RemindersScreenState extends State<RemindersScreen> {
                       ),
                       items: const [
                         DropdownMenuItem(
-                            value: ReminderType.medicine,
-                            child: Text('💊 Obat/Vit')),
+                          value: ReminderType.medicine,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.medication_rounded,
+                                  size: 18, color: AppColors.medicine),
+                              SizedBox(width: 8),
+                              Text('Obat/Vit'),
+                            ],
+                          ),
+                        ),
                         DropdownMenuItem(
-                            value: ReminderType.bath, child: Text('🛁 Mandi')),
+                          value: ReminderType.bath,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.bathtub_rounded,
+                                  size: 18, color: Color(0xFF0284C7)),
+                              SizedBox(width: 8),
+                              Text('Mandi'),
+                            ],
+                          ),
+                        ),
                       ],
                       onChanged: (v) => setModalState(
                           () => selectedType = v ?? ReminderType.medicine),
