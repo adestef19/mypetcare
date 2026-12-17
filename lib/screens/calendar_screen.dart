@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/pet_models.dart';
+import '../services/reminder_notification_service.dart';
 import '../state/pet_store.dart';
 
 class CalendarScreen extends StatefulWidget {
@@ -34,9 +35,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final pet = widget.store.currentPet;
     final dayEvents = pet.events.where((e) => e.day == _selectedDay).toList();
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      children: [
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showAddEventDialog(context),
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.ink,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: const Icon(Icons.add_rounded, size: 28),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+        children: [
         const Text('Kalender Perawatan',
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         Text('Jadwal terpadu ${pet.name}',
@@ -96,7 +106,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
                 itemCount: (firstWeekday - 1) + daysInMonth,
                 itemBuilder: (context, index) {
-                  if (index < firstWeekday - 1) return const SizedBox.shrink();
+                  if (index < firstWeekday - 1) {
+                    return const SizedBox.shrink();
+                  }
                   final day = index - (firstWeekday - 1) + 1;
                   final isSel = day == _selectedDay;
                   final evs = pet.events.where((e) => e.day == day).toList();
@@ -158,10 +170,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
         if (dayEvents.isEmpty)
           const AppCard(
             color: Color(0xFFFAF7EC),
-            child: Text(
-              'Tidak ada jadwal khusus di tanggal ini. Yuk ajak main! 🐾',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AppColors.muted),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    'Tidak ada jadwal khusus di tanggal ini. Yuk ajak main!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                ),
+                SizedBox(width: 6),
+                Icon(Icons.pets_rounded, size: 15, color: AppColors.muted),
+              ],
             ),
           )
         else
@@ -197,7 +218,182 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   ),
                 ),
               )),
-      ],
+        ],
+      ),
+    );
+  }
+
+  void _showAddEventDialog(BuildContext context) {
+    final titleCtrl = TextEditingController();
+    var selectedType = ReminderType.health;
+    var selectedTime = const TimeOfDay(hour: 9, minute: 0);
+    var syncToCalendar = true;
+    var isSaving = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+              20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Tambah Agenda Tanggal $_selectedDay',
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: titleCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Nama Agenda Perawatan',
+                  filled: true,
+                  fillColor: AppColors.surface,
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<ReminderType>(
+                      initialValue: selectedType,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: AppColors.surface,
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16)),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: ReminderType.medicine,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.medication_rounded,
+                                  size: 18, color: AppColors.medicine),
+                              SizedBox(width: 8),
+                              Text('Obat/Vit'),
+                            ],
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: ReminderType.bath,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.bathtub_rounded,
+                                  size: 18, color: Color(0xFF0284C7)),
+                              SizedBox(width: 8),
+                              Text('Mandi'),
+                            ],
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: ReminderType.health,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.medical_services_rounded,
+                                  size: 18, color: AppColors.health),
+                              SizedBox(width: 8),
+                              Text('Kesehatan'),
+                            ],
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setModalState(
+                          () => selectedType = v ?? ReminderType.health),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showTimePicker(
+                          context: ctx, initialTime: selectedTime);
+                      if (picked != null) {
+                        setModalState(() => selectedTime = picked);
+                      }
+                    },
+                    icon: const Icon(Icons.access_time_rounded),
+                    label: Text(
+                      '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Simpan ke Kalender & Alarm Ponsel',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Notifikasi berbunyi tepat pada jam ditentukan',
+                  style: TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+                value: syncToCalendar,
+                onChanged: (v) => setModalState(() => syncToCalendar = v),
+              ),
+              const SizedBox(height: 10),
+              FilledButton(
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        if (titleCtrl.text.trim().isEmpty) return;
+                        setModalState(() => isSaving = true);
+                        try {
+                          await ReminderNotificationService.instance
+                              .requestAllPermissions();
+                          await widget.store.addCalendarEvent(
+                            day: _selectedDay,
+                            title: titleCtrl.text.trim(),
+                            time:
+                                '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
+                            type: selectedType,
+                            syncToCalendar: syncToCalendar,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        } catch (e) {
+                          if (ctx.mounted) {
+                            setModalState(() => isSaving = false);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Agenda belum tersimpan: ${e.toString().replaceFirst('Exception: ', '')}',
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      },
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.ink,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                ),
+                child: isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Simpan Agenda',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

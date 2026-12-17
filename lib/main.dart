@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'core/app_theme.dart';
 import 'screens/auth_screen.dart';
-import 'screens/main_shell.dart';
+import 'services/reminder_notification_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await ReminderNotificationService.instance.init();
   runApp(const MyPetCareApp());
 }
 

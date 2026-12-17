@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/app_theme.dart';
 import '../models/pet_models.dart';
+import '../services/api_service.dart';
 import '../state/pet_store.dart';
 
 class GalleryScreen extends StatefulWidget {
@@ -106,7 +107,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   child: SizedBox(
                       height: 220,
                       width: double.infinity,
-                      child: _photoVisual(p)),
+                      child: _photoVisual(p, iconSize: 64)),
                 ),
                 const SizedBox(height: 12),
                 Text(p.title,
@@ -135,6 +136,42 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 fit: StackFit.expand,
                 children: [
                   _photoVisual(p),
+                  Positioned(
+                    top: 4,
+                    left: 4,
+                    child: Material(
+                      color: AppColors.background.withValues(alpha: 0.92),
+                      shape: const CircleBorder(),
+                      child: PopupMenuButton<String>(
+                        padding: EdgeInsets.zero,
+                        iconSize: 20,
+                        tooltip: 'Kelola foto',
+                        onSelected: (action) {
+                          if (action == 'edit') _editPhoto(context, p);
+                          if (action == 'delete') _confirmDelete(context, p);
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: ListTile(
+                              dense: true,
+                              leading: Icon(Icons.edit_rounded),
+                              title: Text('Edit judul/tanggal'),
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: ListTile(
+                              dense: true,
+                              leading: Icon(Icons.delete_outline_rounded,
+                                  color: AppColors.medicine),
+                              title: Text('Hapus foto'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   Positioned(
                     top: 8,
                     right: 8,
@@ -175,16 +212,35 @@ class _GalleryScreenState extends State<GalleryScreen> {
     );
   }
 
-  Widget _photoVisual(ActivityPhoto p) {
+  Widget _photoVisual(ActivityPhoto p, {double iconSize = 44}) {
     if (p.localPath != null) {
+      if (p.localPath!.startsWith('/uploads')) {
+        return Image.network(
+          '${ApiService.baseUrl}${p.localPath!}',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _imagePlaceholder(p, iconSize),
+        );
+      }
       return kIsWeb
-          ? Image.network(p.localPath!, fit: BoxFit.cover)
-          : Image.file(File(p.localPath!), fit: BoxFit.cover);
+          ? Image.network(p.localPath!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _imagePlaceholder(p, iconSize))
+          : Image.file(File(p.localPath!),
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _imagePlaceholder(p, iconSize));
     }
+    return _imagePlaceholder(p, iconSize);
+  }
+
+  Widget _imagePlaceholder(ActivityPhoto p, double iconSize) {
     return Container(
       color: p.bgColor,
       alignment: Alignment.center,
-      child: Text(p.emoji, style: const TextStyle(fontSize: 42)),
+      child: Icon(
+        p.icon,
+        size: iconSize,
+        color: AppColors.ink.withValues(alpha: 0.78),
+      ),
     );
   }
 
@@ -194,39 +250,202 @@ class _GalleryScreenState extends State<GalleryScreen> {
         await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
     if (xfile == null || !context.mounted) return;
 
+    final imageBytes = await xfile.readAsBytes();
+    if (!context.mounted) return;
+
     final titleCtrl = TextEditingController();
+    final tagCtrl = TextEditingController(text: 'Aktivitas');
+    var capturedAt = DateTime.now();
+    var isSaving = false;
     showDialog(
       context: context,
+      builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+                backgroundColor: AppColors.background,
+                title: const Text('Tambah Foto Galeri',
+                    style: TextStyle(fontWeight: FontWeight.w800)),
+                content: SingleChildScrollView(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: SizedBox(
+                        height: 150,
+                        width: double.infinity,
+                        child: kIsWeb
+                            ? Image.network(xfile.path, fit: BoxFit.cover)
+                            : Image.file(File(xfile.path), fit: BoxFit.cover),
+                      ),
+                    ),
+                    TextField(
+                      controller: titleCtrl,
+                      decoration:
+                          const InputDecoration(labelText: 'Judul / caption'),
+                    ),
+                    TextField(
+                      controller: tagCtrl,
+                      decoration: const InputDecoration(labelText: 'Kategori'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate: capturedAt,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime.now(),
+                        );
+                        if (picked != null) {
+                          setDialogState(() => capturedAt = picked);
+                        }
+                      },
+                      icon: const Icon(Icons.calendar_month_rounded),
+                      label: Text(_formatDate(capturedAt)),
+                    ),
+                  ]),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Batal')),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.ink),
+                    onPressed: isSaving
+                        ? null
+                        : () async {
+                            setDialogState(() => isSaving = true);
+                            try {
+                              await widget.store.addPhoto(
+                                title: titleCtrl.text.trim().isEmpty
+                                    ? 'Aktivitas Baru'
+                                    : titleCtrl.text.trim(),
+                                tag: tagCtrl.text.trim().isEmpty
+                                    ? 'Aktivitas'
+                                    : tagCtrl.text.trim(),
+                                capturedAt: capturedAt,
+                                localPath: xfile.path,
+                                imageBytes: imageBytes,
+                              );
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            } catch (e) {
+                              if (ctx.mounted) {
+                                setDialogState(() => isSaving = false);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                      content: Text(
+                                          'Foto belum tersimpan: ${e.toString().replaceFirst('Exception: ', '')}')),
+                                );
+                              }
+                            }
+                          },
+                    child: isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Text('Simpan'),
+                  ),
+                ],
+              )),
+    );
+  }
+
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  Future<void> _editPhoto(BuildContext context, ActivityPhoto photo) async {
+    final titleCtrl = TextEditingController(text: photo.title);
+    final tagCtrl = TextEditingController(text: photo.tag);
+    var capturedAt = photo.capturedAt ?? DateTime.now();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+                title: const Text('Edit Foto'),
+                content: Column(mainAxisSize: MainAxisSize.min, children: [
+                  TextField(
+                      controller: titleCtrl,
+                      decoration:
+                          const InputDecoration(labelText: 'Judul / caption')),
+                  TextField(
+                      controller: tagCtrl,
+                      decoration: const InputDecoration(labelText: 'Kategori')),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate: capturedAt,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime.now());
+                      if (picked != null) {
+                        setDialogState(() => capturedAt = picked);
+                      }
+                    },
+                    icon: const Icon(Icons.calendar_month_rounded),
+                    label: Text(_formatDate(capturedAt)),
+                  ),
+                ]),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Batal')),
+                  FilledButton(
+                    onPressed: () async {
+                      try {
+                        await widget.store.updatePhoto(
+                          id: photo.id,
+                          title: titleCtrl.text.trim().isEmpty
+                              ? photo.title
+                              : titleCtrl.text.trim(),
+                          tag: tagCtrl.text.trim().isEmpty
+                              ? photo.tag
+                              : tagCtrl.text.trim(),
+                          capturedAt: capturedAt,
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(
+                                  'Perubahan belum tersimpan: ${e.toString().replaceFirst('Exception: ', '')}')));
+                        }
+                      }
+                    },
+                    child: const Text('Simpan'),
+                  ),
+                ],
+              )),
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, ActivityPhoto photo) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.background,
-        title: const Text('Beri Judul Momen',
-            style: TextStyle(fontWeight: FontWeight.w800)),
-        content: TextField(
-          controller: titleCtrl,
-          decoration:
-              const InputDecoration(hintText: 'Contoh: Jalan Sore di Taman'),
-        ),
+        title: const Text('Hapus foto?'),
+        content: Text('Foto "${photo.title}" akan dihapus dari galeri.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-          FilledButton(
-            style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.ink),
-            onPressed: () {
-              widget.store.addPhoto(
-                title: titleCtrl.text.trim().isEmpty
-                    ? 'Aktivitas Baru'
-                    : titleCtrl.text.trim(),
-                tag: 'Aktivitas',
-                localPath: xfile.path,
-              );
-              Navigator.pop(ctx);
-            },
-            child: const Text('Simpan'),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal')),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(ctx, true),
+            icon: const Icon(Icons.delete_outline_rounded),
+            label: const Text('Hapus'),
           ),
         ],
       ),
     );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await widget.store.deletePhoto(photo.id);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                'Foto belum terhapus: ${e.toString().replaceFirst('Exception: ', '')}')));
+      }
+    }
   }
 }

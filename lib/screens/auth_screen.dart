@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../services/api_service.dart';
 import 'main_shell.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -16,13 +17,33 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(milliseconds: 1400), () {
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const AuthScreen()),
-        );
-      }
-    });
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    final results = await Future.wait([
+      Future<void>.delayed(const Duration(milliseconds: 1400)),
+      ApiService.instance.loadSession(),
+    ]);
+    final session = results[1] as ({String name, String email})?;
+    if (!mounted) return;
+
+    if (session != null) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => MainShell(
+            parentName: session.name,
+            parentEmail: session.email,
+            useApi: true,
+          ),
+        ),
+      );
+      return;
+    }
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const AuthScreen()),
+    );
   }
 
   @override
@@ -84,6 +105,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _passwordController = TextEditingController();
   bool _isRegister = false;
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -93,16 +115,37 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  void _continueToApp() {
-    if (!_formKey.currentState!.validate()) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text(
-              'Form valid. Login API akan dihubungkan pada tahap backend.')),
-    );
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainShell()),
-    );
+  Future<void> _continueToApp() async {
+    if (!_formKey.currentState!.validate() || _isLoading) return;
+    setState(() => _isLoading = true);
+
+    try {
+      final enteredName = _nameController.text.trim();
+      final enteredEmail = _emailController.text.trim();
+      final password = _passwordController.text;
+
+      final user = _isRegister
+          ? await ApiService.instance.register(enteredName, enteredEmail, password)
+          : await ApiService.instance.login(enteredEmail, password);
+
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => MainShell(
+            parentName: user['name'].toString(),
+            parentEmail: user['email'].toString(),
+            useApi: true,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -133,11 +176,27 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                     const SizedBox(height: 28),
-                    Text(_isRegister ? 'Buat akun baru' : 'Selamat datang! 👋',
-                        style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.ink)),
+                    _isRegister
+                        ? const Text('Buat akun baru',
+                            style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.ink))
+                        : const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text('Selamat datang!',
+                                    style: TextStyle(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.ink)),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(Icons.waving_hand_rounded,
+                                  size: 28, color: Color(0xFFF59E0B)),
+                            ],
+                          ),
                     const SizedBox(height: 8),
                     Text(
                       _isRegister
@@ -214,7 +273,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     else
                       const SizedBox(height: 20),
                     FilledButton(
-                      onPressed: _continueToApp,
+                      onPressed: _isLoading ? null : _continueToApp,
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: AppColors.ink,
@@ -222,13 +281,23 @@ class _AuthScreenState extends State<AuthScreen> {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16)),
                       ),
-                      child: Text(_isRegister ? 'Daftar' : 'Masuk',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 16)),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: AppColors.ink,
+                              ),
+                            )
+                          : Text(_isRegister ? 'Daftar' : 'Masuk',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800, fontSize: 16)),
                     ),
                     const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(_isRegister
                             ? 'Sudah punya akun? '
@@ -245,7 +314,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Akun belum diverifikasi ke server. Form ini masih tahap antarmuka.',
+                      'Terhubung ke server MyPetCare API.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 11, color: AppColors.muted),
                     ),

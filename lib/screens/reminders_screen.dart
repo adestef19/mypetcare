@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/pet_models.dart';
+import '../services/reminder_notification_service.dart';
 import '../state/pet_store.dart';
 
 class RemindersScreen extends StatefulWidget {
@@ -80,9 +81,19 @@ class _RemindersScreenState extends State<RemindersScreen> {
               children: [
                 _chip('Semua', null),
                 const SizedBox(width: 8),
-                _chip('💊 Obat & Vitamin', ReminderType.medicine),
+                _chip(
+                  'Obat & Vitamin',
+                  ReminderType.medicine,
+                  icon: Icons.medication_rounded,
+                  iconColor: AppColors.medicine,
+                ),
                 const SizedBox(width: 8),
-                _chip('🛁 Jadwal Mandi', ReminderType.bath),
+                _chip(
+                  'Jadwal Mandi',
+                  ReminderType.bath,
+                  icon: Icons.bathtub_rounded,
+                  iconColor: const Color(0xFF0284C7),
+                ),
               ],
             ),
           ),
@@ -116,8 +127,15 @@ class _RemindersScreenState extends State<RemindersScreen> {
                               : const Color(0xFFFFE4E6),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Text(isBath ? '🛁' : '💊',
-                            style: const TextStyle(fontSize: 20)),
+                        child: Icon(
+                          isBath
+                              ? Icons.bathtub_rounded
+                              : Icons.medication_rounded,
+                          size: 22,
+                          color: isBath
+                              ? const Color(0xFF0284C7)
+                              : AppColors.medicine,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -179,10 +197,28 @@ class _RemindersScreenState extends State<RemindersScreen> {
     );
   }
 
-  Widget _chip(String label, ReminderType? type) {
+  Widget _chip(
+    String label,
+    ReminderType? type, {
+    IconData? icon,
+    Color? iconColor,
+  }) {
     final active = _filter == type;
     return ChoiceChip(
-      label: Text(label),
+      label: icon == null
+          ? Text(label)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 15,
+                  color: active ? AppColors.background : iconColor,
+                ),
+                const SizedBox(width: 6),
+                Text(label),
+              ],
+            ),
       selected: active,
       onSelected: (_) => setState(() => _filter = type),
       selectedColor: AppColors.ink,
@@ -203,6 +239,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
     final detailCtrl = TextEditingController();
     var selectedType = ReminderType.medicine;
     var selectedTime = const TimeOfDay(hour: 9, minute: 0);
+    var syncToCalendar = true;
+    var isSaving = false;
 
     showModalBottomSheet(
       context: context,
@@ -256,10 +294,29 @@ class _RemindersScreenState extends State<RemindersScreen> {
                       ),
                       items: const [
                         DropdownMenuItem(
-                            value: ReminderType.medicine,
-                            child: Text('💊 Obat/Vit')),
+                          value: ReminderType.medicine,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.medication_rounded,
+                                  size: 18, color: AppColors.medicine),
+                              SizedBox(width: 8),
+                              Text('Obat/Vit'),
+                            ],
+                          ),
+                        ),
                         DropdownMenuItem(
-                            value: ReminderType.bath, child: Text('🛁 Mandi')),
+                          value: ReminderType.bath,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.bathtub_rounded,
+                                  size: 18, color: Color(0xFF0284C7)),
+                              SizedBox(width: 8),
+                              Text('Mandi'),
+                            ],
+                          ),
+                        ),
                       ],
                       onChanged: (v) => setModalState(
                           () => selectedType = v ?? ReminderType.medicine),
@@ -281,21 +338,54 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Sinkronkan ke Kalender & Alarm Ponsel',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Notifikasi berbunyi tepat pada jam ditentukan',
+                  style: TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+                value: syncToCalendar,
+                onChanged: (v) => setModalState(() => syncToCalendar = v),
+              ),
+              const SizedBox(height: 10),
               FilledButton(
-                onPressed: () {
-                  if (titleCtrl.text.trim().isEmpty) return;
-                  widget.store.addReminder(
-                    title: titleCtrl.text.trim(),
-                    detail: detailCtrl.text.trim().isEmpty
-                        ? 'Jadwal Rutin'
-                        : detailCtrl.text.trim(),
-                    time:
-                        '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
-                    type: selectedType,
-                  );
-                  Navigator.pop(ctx);
-                },
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        if (titleCtrl.text.trim().isEmpty) return;
+                        setModalState(() => isSaving = true);
+                        try {
+                          await ReminderNotificationService.instance
+                              .requestAllPermissions();
+                          await widget.store.addReminder(
+                            title: titleCtrl.text.trim(),
+                            detail: detailCtrl.text.trim().isEmpty
+                                ? 'Jadwal Rutin'
+                                : detailCtrl.text.trim(),
+                            time:
+                                '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
+                            type: selectedType,
+                            syncToCalendar: syncToCalendar,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        } catch (e) {
+                          if (ctx.mounted) {
+                            setModalState(() => isSaving = false);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Pengingat belum tersimpan: ${e.toString().replaceFirst('Exception: ', '')}',
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      },
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.ink,
@@ -303,8 +393,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16)),
                 ),
-                child: const Text('Simpan Pengingat',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
+                child: isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Simpan Pengingat',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           ),
