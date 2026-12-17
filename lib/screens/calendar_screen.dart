@@ -106,7 +106,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
                 itemCount: (firstWeekday - 1) + daysInMonth,
                 itemBuilder: (context, index) {
-                  if (index < firstWeekday - 1) return const SizedBox.shrink();
+                  if (index < firstWeekday - 1) {
+                    return const SizedBox.shrink();
+                  }
                   final day = index - (firstWeekday - 1) + 1;
                   final isSel = day == _selectedDay;
                   final evs = pet.events.where((e) => e.day == day).toList();
@@ -226,6 +228,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     var selectedType = ReminderType.health;
     var selectedTime = const TimeOfDay(hour: 9, minute: 0);
     var syncToCalendar = true;
+    var isSaving = false;
 
     showModalBottomSheet(
       context: context,
@@ -341,20 +344,36 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
               const SizedBox(height: 10),
               FilledButton(
-                onPressed: () async {
-                  if (titleCtrl.text.trim().isEmpty) return;
-                  await ReminderNotificationService.instance
-                      .requestAllPermissions();
-                  await widget.store.addCalendarEvent(
-                    day: _selectedDay,
-                    title: titleCtrl.text.trim(),
-                    time:
-                        '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
-                    type: selectedType,
-                    syncToCalendar: syncToCalendar,
-                  );
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        if (titleCtrl.text.trim().isEmpty) return;
+                        setModalState(() => isSaving = true);
+                        try {
+                          await ReminderNotificationService.instance
+                              .requestAllPermissions();
+                          await widget.store.addCalendarEvent(
+                            day: _selectedDay,
+                            title: titleCtrl.text.trim(),
+                            time:
+                                '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
+                            type: selectedType,
+                            syncToCalendar: syncToCalendar,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        } catch (e) {
+                          if (ctx.mounted) {
+                            setModalState(() => isSaving = false);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Agenda belum tersimpan: ${e.toString().replaceFirst('Exception: ', '')}',
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      },
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.ink,
@@ -362,8 +381,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16)),
                 ),
-                child: const Text('Simpan Agenda',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
+                child: isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Simpan Agenda',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           ),

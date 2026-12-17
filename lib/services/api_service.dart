@@ -10,10 +10,9 @@ class ApiService {
   ApiService._();
   static final ApiService instance = ApiService._();
 
-  /// Jika menguji di HP Android fisik (Wi-Fi yang sama dengan laptop),
-  /// isi dengan IP laptop Anda, misalnya: 'http://192.168.1.15:3000'.
-  /// Kosongkan untuk otomatis memakai 10.0.2.2 (Emulator) atau localhost (Web/Desktop).
-  static const String _customBaseUrl = '';
+  /// Bisa diatur dengan --dart-define=API_BASE_URL=http://host:3000.
+  /// Default: 10.0.2.2 untuk emulator Android, localhost untuk Web/Desktop.
+  static const String _customBaseUrl = String.fromEnvironment('API_BASE_URL');
 
   static String get baseUrl {
     if (_customBaseUrl.isNotEmpty) return _customBaseUrl;
@@ -191,19 +190,23 @@ class ApiService {
     required ReminderType type,
     required bool syncToCalendar,
   }) async {
-    final res = await http.post(
-      Uri.parse('$baseUrl/api/pets/$petId/reminders'),
-      headers: _headers,
-      body: jsonEncode({
-        'title': title,
-        'detail': detail,
-        'time': time,
-        'type': type.name,
-        'syncToCalendar': syncToCalendar,
-      }),
-    );
+    final res = await http
+        .post(
+          Uri.parse('$baseUrl/api/pets/$petId/reminders'),
+          headers: _headers,
+          body: jsonEncode({
+            'title': title,
+            'detail': detail,
+            'time': time,
+            'type': type.name,
+            'syncToCalendar': syncToCalendar,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
     if (res.statusCode != 201) {
-      throw Exception('Gagal menambah pengingat.');
+      throw Exception(
+        'Gagal menambah pengingat (HTTP ${res.statusCode}). ${_responseMessage(res.body)}',
+      );
     }
     return ReminderItem.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
@@ -226,27 +229,45 @@ class ApiService {
     required ReminderType type,
     required bool syncToCalendar,
   }) async {
-    final res = await http.post(
-      Uri.parse('$baseUrl/api/pets/$petId/events'),
-      headers: _headers,
-      body: jsonEncode({
-        'day': day,
-        'title': title,
-        'time': time,
-        'type': type.name,
-        'syncToCalendar': syncToCalendar,
-      }),
-    );
+    final res = await http
+        .post(
+          Uri.parse('$baseUrl/api/pets/$petId/events'),
+          headers: _headers,
+          body: jsonEncode({
+            'day': day,
+            'title': title,
+            'time': time,
+            'type': type.name,
+            'syncToCalendar': syncToCalendar,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
     if (res.statusCode != 201) {
-      throw Exception('Gagal menambah agenda kalender.');
+      throw Exception(
+        'Gagal menambah agenda kalender (HTTP ${res.statusCode}). ${_responseMessage(res.body)}',
+      );
     }
+  }
+
+  String _responseMessage(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic> && decoded['message'] != null) {
+        return decoded['message'].toString();
+      }
+    } catch (_) {
+      // Abaikan body non-JSON dan tampilkan status HTTP saja.
+    }
+    return '';
   }
 
   Future<ActivityPhoto> uploadPhoto(
     String petId, {
     required String title,
     required String tag,
+    required DateTime capturedAt,
     String? filePath,
+    Uint8List? imageBytes,
   }) async {
     final req = http.MultipartRequest(
       'POST',
@@ -255,7 +276,14 @@ class ApiService {
     if (_token != null) req.headers['Authorization'] = 'Bearer $_token';
     req.fields['title'] = title;
     req.fields['tag'] = tag;
-    if (filePath != null && !kIsWeb) {
+    req.fields['capturedAt'] = capturedAt.toIso8601String();
+    if (kIsWeb && imageBytes != null) {
+      req.files.add(http.MultipartFile.fromBytes(
+        'photo',
+        imageBytes,
+        filename: 'gallery-${DateTime.now().millisecondsSinceEpoch}.jpg',
+      ));
+    } else if (filePath != null && !kIsWeb) {
       req.files.add(await http.MultipartFile.fromPath('photo', filePath));
     }
     final streamed = await req.send();
@@ -264,6 +292,37 @@ class ApiService {
       throw Exception('Gagal mengunggah foto.');
     }
     return ActivityPhoto.fromJson(jsonDecode(body) as Map<String, dynamic>);
+  }
+
+  Future<ActivityPhoto> updatePhoto(
+    String photoId, {
+    required String title,
+    required String tag,
+    required DateTime capturedAt,
+  }) async {
+    final res = await http.patch(
+      Uri.parse('$baseUrl/api/photos/$photoId'),
+      headers: _headers,
+      body: jsonEncode({
+        'title': title,
+        'tag': tag,
+        'capturedAt': capturedAt.toIso8601String(),
+      }),
+    );
+    if (res.statusCode != 200) {
+      throw Exception('Gagal mengubah foto (HTTP ${res.statusCode}).');
+    }
+    return ActivityPhoto.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  Future<void> deletePhoto(String photoId) async {
+    final res = await http.delete(
+      Uri.parse('$baseUrl/api/photos/$photoId'),
+      headers: _headers,
+    );
+    if (res.statusCode != 200) {
+      throw Exception('Gagal menghapus foto (HTTP ${res.statusCode}).');
+    }
   }
 
   Future<List<VetClinic>> fetchClinics() async {

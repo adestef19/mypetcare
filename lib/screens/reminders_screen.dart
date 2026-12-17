@@ -240,6 +240,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
     var selectedType = ReminderType.medicine;
     var selectedTime = const TimeOfDay(hour: 9, minute: 0);
     var syncToCalendar = true;
+    var isSaving = false;
 
     showModalBottomSheet(
       context: context,
@@ -353,22 +354,38 @@ class _RemindersScreenState extends State<RemindersScreen> {
               ),
               const SizedBox(height: 10),
               FilledButton(
-                onPressed: () async {
-                  if (titleCtrl.text.trim().isEmpty) return;
-                  await ReminderNotificationService.instance
-                      .requestAllPermissions();
-                  await widget.store.addReminder(
-                    title: titleCtrl.text.trim(),
-                    detail: detailCtrl.text.trim().isEmpty
-                        ? 'Jadwal Rutin'
-                        : detailCtrl.text.trim(),
-                    time:
-                        '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
-                    type: selectedType,
-                    syncToCalendar: syncToCalendar,
-                  );
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        if (titleCtrl.text.trim().isEmpty) return;
+                        setModalState(() => isSaving = true);
+                        try {
+                          await ReminderNotificationService.instance
+                              .requestAllPermissions();
+                          await widget.store.addReminder(
+                            title: titleCtrl.text.trim(),
+                            detail: detailCtrl.text.trim().isEmpty
+                                ? 'Jadwal Rutin'
+                                : detailCtrl.text.trim(),
+                            time:
+                                '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
+                            type: selectedType,
+                            syncToCalendar: syncToCalendar,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        } catch (e) {
+                          if (ctx.mounted) {
+                            setModalState(() => isSaving = false);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Pengingat belum tersimpan: ${e.toString().replaceFirst('Exception: ', '')}',
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      },
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.ink,
@@ -376,8 +393,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16)),
                 ),
-                child: const Text('Simpan Pengingat',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
+                child: isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Simpan Pengingat',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           ),

@@ -295,8 +295,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                   fontWeight: FontWeight.w800, fontSize: 16)),
                     ),
                     const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(_isRegister
                             ? 'Sudah punya akun? '

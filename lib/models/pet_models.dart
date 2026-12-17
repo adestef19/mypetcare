@@ -104,6 +104,7 @@ class ActivityPhoto {
   final String title;
   final String tag;
   final String dateLabel;
+  final DateTime? capturedAt;
   final String? localPath;
   final Color bgColor;
   final IconData icon;
@@ -113,6 +114,7 @@ class ActivityPhoto {
     required this.title,
     required this.tag,
     required this.dateLabel,
+    this.capturedAt,
     this.localPath,
     this.bgColor = const Color(0xFFFEF08A),
     this.icon = Icons.photo_camera_rounded,
@@ -123,6 +125,10 @@ class ActivityPhoto {
         title: (json['title'] ?? '').toString(),
         tag: (json['tag'] ?? 'Aktivitas').toString(),
         dateLabel: (json['dateLabel'] ?? 'Hari ini').toString(),
+        capturedAt: DateTime.tryParse(
+              (json['capturedAt'] ?? json['captured_at'] ?? '').toString(),
+            ) ??
+            DateTime.now(),
         localPath: json['imageUrl']?.toString(),
         bgColor: Color(
           int.tryParse(json['bgColor']?.toString() ?? '0xFFFEF08A') ??
@@ -133,6 +139,25 @@ class ActivityPhoto {
           fallback: Icons.photo_camera_rounded,
         ),
       );
+
+  ActivityPhoto copyWith({
+    String? title,
+    String? tag,
+    String? dateLabel,
+    DateTime? capturedAt,
+    String? localPath,
+  }) {
+    return ActivityPhoto(
+      id: id,
+      title: title ?? this.title,
+      tag: tag ?? this.tag,
+      dateLabel: dateLabel ?? this.dateLabel,
+      capturedAt: capturedAt ?? this.capturedAt,
+      localPath: localPath ?? this.localPath,
+      bgColor: bgColor,
+      icon: icon,
+    );
+  }
 }
 
 class VetClinic {

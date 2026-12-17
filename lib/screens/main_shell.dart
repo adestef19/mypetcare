@@ -225,7 +225,8 @@ class _StandardNavItem extends StatelessWidget {
                 width: 60,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primarySoft : Colors.transparent,
+                  color:
+                      isSelected ? AppColors.primarySoft : Colors.transparent,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Icon(

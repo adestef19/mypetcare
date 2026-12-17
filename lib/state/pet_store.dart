@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import '../models/pet_models.dart';
 import '../services/api_service.dart';
@@ -371,8 +373,7 @@ class PetStore extends ChangeNotifier {
   }) async {
     if (pets.isEmpty) return;
     final pet = currentPet;
-    var id = DateTime.now().millisecondsSinceEpoch.toString();
-
+    late String id;
     if (useApi) {
       try {
         final created = await ApiService.instance.addReminder(
@@ -387,18 +388,11 @@ class PetStore extends ChangeNotifier {
         pet.reminders.insert(0, created);
       } catch (e) {
         errorMessage = e.toString().replaceFirst('Exception: ', '');
-        pet.reminders.insert(
-          0,
-          ReminderItem(
-            id: id,
-            title: title,
-            detail: detail,
-            time: time,
-            type: type,
-          ),
-        );
+        notifyListeners();
+        rethrow;
       }
     } else {
+      id = DateTime.now().millisecondsSinceEpoch.toString();
       pet.reminders.insert(
         0,
         ReminderItem(
@@ -447,10 +441,6 @@ class PetStore extends ChangeNotifier {
   }) async {
     if (pets.isEmpty) return;
     final pet = currentPet;
-    pet.events.add(
-      CalendarEvent(day: day, title: title, time: time, type: type),
-    );
-    notifyListeners();
 
     if (useApi) {
       try {
@@ -465,8 +455,14 @@ class PetStore extends ChangeNotifier {
       } catch (e) {
         errorMessage = e.toString().replaceFirst('Exception: ', '');
         notifyListeners();
+        rethrow;
       }
     }
+
+    pet.events.add(
+      CalendarEvent(day: day, title: title, time: time, type: type),
+    );
+    notifyListeners();
 
     final now = DateTime.now();
     final parts = time.split(':');
@@ -478,7 +474,8 @@ class PetStore extends ChangeNotifier {
       parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0,
     );
 
-    await ReminderNotificationService.instance.scheduleCalendarEventNotification(
+    await ReminderNotificationService.instance
+        .scheduleCalendarEventNotification(
       id: ('${pet.id}_${day}_$title').hashCode & 0x7FFFFFFF,
       title: 'Jadwal ${pet.name}: $title',
       body: 'Pukul $time WIB',
@@ -497,7 +494,9 @@ class PetStore extends ChangeNotifier {
   Future<void> addPhoto({
     required String title,
     required String tag,
+    required DateTime capturedAt,
     String? localPath,
+    Uint8List? imageBytes,
   }) async {
     if (pets.isEmpty) return;
     final pet = currentPet;
@@ -508,13 +507,17 @@ class PetStore extends ChangeNotifier {
           pet.id,
           title: title,
           tag: tag,
+          capturedAt: capturedAt,
           filePath: localPath,
+          imageBytes: imageBytes,
         );
         pet.photos.insert(0, uploaded);
         notifyListeners();
         return;
       } catch (e) {
         errorMessage = e.toString().replaceFirst('Exception: ', '');
+        notifyListeners();
+        rethrow;
       }
     }
 
@@ -524,10 +527,83 @@ class PetStore extends ChangeNotifier {
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         title: title,
         tag: tag,
-        dateLabel: 'Hari ini',
+        dateLabel: _photoDateLabel(capturedAt),
+        capturedAt: capturedAt,
         localPath: localPath,
       ),
     );
     notifyListeners();
+  }
+
+  Future<void> updatePhoto({
+    required String id,
+    required String title,
+    required String tag,
+    required DateTime capturedAt,
+  }) async {
+    if (pets.isEmpty) return;
+    final pet = currentPet;
+    final index = pet.photos.indexWhere((photo) => photo.id == id);
+    if (index == -1) return;
+
+    try {
+      final updated = useApi
+          ? await ApiService.instance.updatePhoto(
+              id,
+              title: title,
+              tag: tag,
+              capturedAt: capturedAt,
+            )
+          : pet.photos[index].copyWith(
+              title: title,
+              tag: tag,
+              dateLabel: _photoDateLabel(capturedAt),
+              capturedAt: capturedAt,
+            );
+      pet.photos[index] = updated;
+      notifyListeners();
+    } catch (e) {
+      errorMessage = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<void> deletePhoto(String id) async {
+    if (pets.isEmpty) return;
+    final pet = currentPet;
+    try {
+      if (useApi) await ApiService.instance.deletePhoto(id);
+      pet.photos.removeWhere((photo) => photo.id == id);
+      notifyListeners();
+    } catch (e) {
+      errorMessage = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  String _photoDateLabel(DateTime date) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    final now = DateTime.now();
+    if (date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day) {
+      return 'Hari ini';
+    }
+    return '${date.day} ${months[date.month - 1]}';
   }
 }
